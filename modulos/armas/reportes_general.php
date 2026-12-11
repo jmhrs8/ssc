@@ -18,38 +18,98 @@ try {
     $statusSeguro = $pdo->query("SELECT status_seguro, COUNT(*) as total FROM inventario_armas WHERE status_seguro != '' GROUP BY status_seguro ORDER BY total DESC")->fetchAll(PDO::FETCH_ASSOC);
 
     // 6. DESGLOSE ORDENADO POR MES Y TIPO DE BIEN, SUMANDO CORRECTAMENTE ACCESORIOS Y CARTUCHOS
-    $bienesPorAnioMes = $pdo->query("SELECT 
-        COALESCE(NULLIF(YEAR(fecha_siniestro_1), ''), 'SIN AÑO') as anio,
-        COALESCE(NULLIF(tipo_bien, ''), 'SIN ESPECIFICAR') as tipo_bien,
-        CASE 
-            WHEN UPPER(mes_reclamacion) LIKE '%ENERO%' OR MONTH(fecha_siniestro_1) = 1 THEN 'ENERO'
-            WHEN UPPER(mes_reclamacion) LIKE '%FEBRERO%' OR MONTH(fecha_siniestro_1) = 2 THEN 'FEBRERO'
-            WHEN UPPER(mes_reclamacion) LIKE '%MARZO%' OR MONTH(fecha_siniestro_1) = 3 THEN 'MARZO'
-            WHEN UPPER(mes_reclamacion) LIKE '%ABRIL%' OR MONTH(fecha_siniestro_1) = 4 THEN 'ABRIL'
-            WHEN UPPER(mes_reclamacion) LIKE '%MAYO%' OR MONTH(fecha_siniestro_1) = 5 THEN 'MAYO'
-            WHEN UPPER(mes_reclamacion) LIKE '%JUNIO%' OR MONTH(fecha_siniestro_1) = 6 THEN 'JUNIO'
-            WHEN UPPER(mes_reclamacion) LIKE '%JULIO%' OR MONTH(fecha_siniestro_1) = 7 THEN 'JULIO'
-            WHEN UPPER(mes_reclamacion) LIKE '%AGOSTO%' OR MONTH(fecha_siniestro_1) = 8 THEN 'AGOSTO'
-            WHEN UPPER(mes_reclamacion) LIKE '%SEPTIEMBRE%' OR MONTH(fecha_siniestro_1) = 9 THEN 'SEPTIEMBRE'
-            WHEN UPPER(mes_reclamacion) LIKE '%OCTUBRE%' OR MONTH(fecha_siniestro_1) = 10 THEN 'OCTUBRE'
-            WHEN UPPER(mes_reclamacion) LIKE '%NOVIEMBRE%' OR MONTH(fecha_siniestro_1) = 11 THEN 'NOVIEMBRE'
-            WHEN UPPER(mes_reclamacion) LIKE '%DICIEMBRE%' OR MONTH(fecha_siniestro_1) = 12 THEN 'DICIEMBRE'
-            ELSE 'SIN MES'
+    // Se usa CAST(... AS CHAR) para evitar el error 1525 en fechas '0000-00-00' y se prioriza mes_reclamacion / fecha_reclamacion
+    $bienesPorAnioMes = $pdo->query("SELECT
+        COALESCE(
+            NULLIF(CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') AND YEAR(fecha_reclamacion) > 0 THEN CAST(YEAR(fecha_reclamacion) AS CHAR) ELSE NULL END, ''),
+            NULLIF(CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') AND YEAR(fecha_siniestro_1) > 0 THEN CAST(YEAR(fecha_siniestro_1) AS CHAR) ELSE NULL END, ''),
+            NULLIF(TRIM(anio_vigencia), ''),
+            'SIN AÑO'
+        ) as anio,
+        COALESCE(NULLIF(TRIM(tipo_bien), ''), 'SIN ESPECIFICAR') as tipo_bien,
+        CASE
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%ENERO%' THEN 'ENERO'
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%FEBRERO%' THEN 'FEBRERO'
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%MARZO%' THEN 'MARZO'
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%ABRIL%' THEN 'ABRIL'
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%MAYO%' THEN 'MAYO'
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%JUNIO%' THEN 'JUNIO'
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%JULIO%' THEN 'JULIO'
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%AGOSTO%' THEN 'AGOSTO'
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%SEPTIEMBRE%' THEN 'SEPTIEMBRE'
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%OCTUBRE%' THEN 'OCTUBRE'
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%NOVIEMBRE%' THEN 'NOVIEMBRE'
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%DICIEMBRE%' THEN 'DICIEMBRE'
+            ELSE CASE
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 1 THEN 'ENERO'
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 2 THEN 'FEBRERO'
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 3 THEN 'MARZO'
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 4 THEN 'ABRIL'
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 5 THEN 'MAYO'
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 6 THEN 'JUNIO'
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 7 THEN 'JULIO'
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 8 THEN 'AGOSTO'
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 9 THEN 'SEPTIEMBRE'
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 10 THEN 'OCTUBRE'
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 11 THEN 'NOVIEMBRE'
+                WHEN COALESCE(
+                    CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                    CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END
+                ) = 12 THEN 'DICIEMBRE'
+                ELSE 'SIN MES'
+            END
         END as mes_nombre,
-        CASE 
-            WHEN UPPER(mes_reclamacion) LIKE '%ENERO%' OR MONTH(fecha_siniestro_1) = 1 THEN 1
-            WHEN UPPER(mes_reclamacion) LIKE '%FEBRERO%' OR MONTH(fecha_siniestro_1) = 2 THEN 2
-            WHEN UPPER(mes_reclamacion) LIKE '%MARZO%' OR MONTH(fecha_siniestro_1) = 3 THEN 3
-            WHEN UPPER(mes_reclamacion) LIKE '%ABRIL%' OR MONTH(fecha_siniestro_1) = 4 THEN 4
-            WHEN UPPER(mes_reclamacion) LIKE '%MAYO%' OR MONTH(fecha_siniestro_1) = 5 THEN 5
-            WHEN UPPER(mes_reclamacion) LIKE '%JUNIO%' OR MONTH(fecha_siniestro_1) = 6 THEN 6
-            WHEN UPPER(mes_reclamacion) LIKE '%JULIO%' OR MONTH(fecha_siniestro_1) = 7 THEN 7
-            WHEN UPPER(mes_reclamacion) LIKE '%AGOSTO%' OR MONTH(fecha_siniestro_1) = 8 THEN 8
-            WHEN UPPER(mes_reclamacion) LIKE '%SEPTIEMBRE%' OR MONTH(fecha_siniestro_1) = 9 THEN 9
-            WHEN UPPER(mes_reclamacion) LIKE '%OCTUBRE%' OR MONTH(fecha_siniestro_1) = 10 THEN 10
-            WHEN UPPER(mes_reclamacion) LIKE '%NOVIEMBRE%' OR MONTH(fecha_siniestro_1) = 11 THEN 11
-            WHEN UPPER(mes_reclamacion) LIKE '%DICIEMBRE%' OR MONTH(fecha_siniestro_1) = 12 THEN 12
-            ELSE 13
+        CASE
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%ENERO%' THEN 1
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%FEBRERO%' THEN 2
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%MARZO%' THEN 3
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%ABRIL%' THEN 4
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%MAYO%' THEN 5
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%JUNIO%' THEN 6
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%JULIO%' THEN 7
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%AGOSTO%' THEN 8
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%SEPTIEMBRE%' THEN 9
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%OCTUBRE%' THEN 10
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%NOVIEMBRE%' THEN 11
+            WHEN UPPER(TRIM(COALESCE(mes_reclamacion, ''))) LIKE '%DICIEMBRE%' THEN 12
+            ELSE COALESCE(
+                CASE WHEN CAST(fecha_reclamacion AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_reclamacion) END,
+                CASE WHEN CAST(fecha_siniestro_1 AS CHAR) NOT IN ('', '0000-00-00') THEN MONTH(fecha_siniestro_1) END,
+                13
+            )
         END as nro_mes,
         COUNT(*) as total_siniestros,
         SUM(CAST(COALESCE(candado_manos, 0) AS UNSIGNED)) as sum_candados,
@@ -59,11 +119,11 @@ try {
         SUM(CAST(COALESCE(cascos, 0) AS UNSIGNED)) as sum_cascos,
         SUM(CAST(COALESCE(escudos, 0) AS UNSIGNED)) as sum_escudos,
         SUM(CAST(COALESCE(chalecos, 0) AS UNSIGNED)) as sum_chalecos
-        FROM inventario_armas 
-        GROUP BY anio, mes_nombre, nro_mes, tipo_bien 
+        FROM inventario_armas
+        GROUP BY anio, mes_nombre, nro_mes, tipo_bien
         ORDER BY anio DESC, nro_mes ASC, tipo_bien ASC")->fetchAll(PDO::FETCH_ASSOC);
 
-    $aniosDisponibles = array_unique(array_column($bienesPorAnioMes, 'anio'));
+    $aniosDisponibles = array_values(array_unique(array_map('strval', array_column($bienesPorAnioMes, 'anio'))));
     rsort($aniosDisponibles);
 
     // 7. Totales Globales: EMPATADO EXACTAMENTE CON LA GRÁFICA DE ESTATUS DE SEGURO (174 + 22 = 196)
@@ -202,7 +262,7 @@ try {
                         <label for="filtroAnio" class="fw-bold me-2 text-dark">AÑO:</label>
                         <select id="filtroAnio" class="form-select form-select-sm d-inline-block w-auto fw-bold text-dark bg-light me-3" onchange="actualizarGraficaAnio()">
                             <?php foreach($aniosDisponibles as $anio): ?>
-                                <option value="<?= $anio ?>"><?= $anio ?></option>
+                                <option value="<?= htmlspecialchars($anio) ?>"><?= htmlspecialchars($anio) ?></option>
                             <?php endforeach; ?>
                         </select>
                         <button onclick="descargarExcelNumeralia()" class="btn btn-success btn-sm fw-bold">
@@ -267,8 +327,8 @@ try {
     let chartAnioHorizontal = null;
 
     function actualizarGraficaAnio() {
-        const anioSeleccionado = document.getElementById('filtroAnio').value;
-        const datosFiltrados = datosGlobales.filter(item => item.anio === anioSeleccionado);
+        const anioSeleccionado = String(document.getElementById('filtroAnio').value || '');
+        const datosFiltrados = datosGlobales.filter(item => String(item.anio) === anioSeleccionado);
 
         let labels = [];
         let valores = [];
@@ -354,19 +414,39 @@ try {
 
     // EXCEL "NUMERALIA DEL MES POR TIPO"
     function descargarExcelNumeralia() {
-        const anioSeleccionado = document.getElementById('filtroAnio').value;
-        const datosFiltrados = datosGlobales.filter(item => item.anio === anioSeleccionado);
+        const anioSeleccionado = String(document.getElementById('filtroAnio').value || '');
+        const datosFiltrados = datosGlobales.filter(item => String(item.anio) === anioSeleccionado);
 
         if (datosFiltrados.length === 0) {
             alert('No hay datos para exportar en el año seleccionado.');
             return;
         }
 
-        let csvContent = "\ufeffNUMERALIA DEL MES POR TIPO Y ACCESORIOS - AÑO " + anioSeleccionado + "\n\n";
-        csvContent += "AÑO,MES,TIPO DE BIEN,TOTAL SINIESTROS,CANDADOS,ARMAS,CARGADORES,CARTUCHOS,CASCOS,ESCUDOS,CHALECOS\n";
+        const sep = ';';
+        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+        let csvContent = "\ufeffsep=" + sep + "\n";
+        csvContent += `NUMERALIA DEL MES POR TIPO Y ACCESORIOS - AÑO ${anioSeleccionado}\n\n`;
+        csvContent += [
+            'AÑO', 'MES', 'TIPO DE BIEN', 'TOTAL SINIESTROS',
+            'CANDADOS', 'ARMAS', 'CARGADORES', 'CARTUCHOS',
+            'CASCOS', 'ESCUDOS', 'CHALECOS'
+        ].map(esc).join(sep) + "\n";
 
         datosFiltrados.forEach(row => {
-            csvContent += `"${row.anio}","${row.mes_nombre}","${row.tipo_bien}",${row.total_siniestros},${row.sum_candados},${row.sum_armas},${row.sum_cargadores},${row.sum_cartuchos},${row.sum_cascos},${row.sum_escudos},${row.sum_chalecos}\n`;
+            csvContent += [
+                row.anio,
+                row.mes_nombre,
+                row.tipo_bien,
+                Number(row.total_siniestros || 0),
+                Number(row.sum_candados || 0),
+                Number(row.sum_armas || 0),
+                Number(row.sum_cargadores || 0),
+                Number(row.sum_cartuchos || 0),
+                Number(row.sum_cascos || 0),
+                Number(row.sum_escudos || 0),
+                Number(row.sum_chalecos || 0)
+            ].map(esc).join(sep) + "\n";
         });
 
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -377,6 +457,7 @@ try {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     window.addEventListener('DOMContentLoaded', () => {
