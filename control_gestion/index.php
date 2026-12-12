@@ -365,46 +365,115 @@ try {
     // ==========================================
     // MÓDULO INTELIGENTE DE ANIMACIONES DE TEMPORADA
     // ==========================================
+    function configurarMusicaNavidad() {
+        if (document.getElementById('panelMusicaNavidad')) return;
+
+        const audioNavidad = new Audio('uploads/audio/Luis.mp3');
+        audioNavidad.loop = true;
+        audioNavidad.volume = 0.25;
+        let musicaActiva = false;
+
+        const panel = document.createElement('div');
+        panel.id = 'panelMusicaNavidad';
+        panel.className = 'bg-dark text-white d-flex align-items-center gap-2 px-2 py-1 rounded shadow-sm';
+        panel.style.cssText = 'position: fixed; bottom: 15px; right: 15px; z-index: 10000; opacity: 0.92; border: 1px solid #0dcaf0; font-size: 0.75rem;';
+
+        const btn = document.createElement('button');
+        btn.id = 'btnMusicaNavidad';
+        btn.type = 'button';
+        btn.className = 'btn btn-sm btn-outline-info py-0 px-2';
+        btn.style.fontSize = '0.75rem';
+        btn.innerHTML = '<i class="fa-solid fa-music me-1"></i> Música';
+
+        const sliderVol = document.createElement('input');
+        sliderVol.id = 'sliderVolumenNavidad';
+        sliderVol.type = 'range';
+        sliderVol.min = '0';
+        sliderVol.max = '1';
+        sliderVol.step = '0.05';
+        sliderVol.value = String(audioNavidad.volume);
+        sliderVol.title = 'Ajustar volumen';
+        sliderVol.style.cssText = 'width: 75px; cursor: pointer; accent-color: #0dcaf0;';
+
+        const lblVol = document.createElement('span');
+        lblVol.id = 'lblVolumenNavidad';
+        lblVol.className = 'text-info fw-bold';
+        lblVol.style.minWidth = '32px';
+        lblVol.innerText = Math.round(audioNavidad.volume * 100) + '%';
+
+        btn.addEventListener('click', () => {
+            if (!musicaActiva) {
+                audioNavidad.play().then(() => {
+                    musicaActiva = true;
+                    btn.className = 'btn btn-sm btn-warning text-dark fw-bold py-0 px-2';
+                    btn.innerHTML = '<i class="fa-solid fa-volume-xmark me-1"></i> Silenciar';
+                }).catch(err => {
+                    console.warn('No se pudo reproducir el audio:', err);
+                });
+            } else {
+                audioNavidad.pause();
+                musicaActiva = false;
+                btn.className = 'btn btn-sm btn-outline-info py-0 px-2';
+                btn.innerHTML = '<i class="fa-solid fa-music me-1"></i> Música';
+            }
+        });
+
+        sliderVol.addEventListener('input', () => {
+            const vol = parseFloat(sliderVol.value);
+            audioNavidad.volume = vol;
+            lblVol.innerText = Math.round(vol * 100) + '%';
+        });
+
+        panel.appendChild(btn);
+        panel.appendChild(sliderVol);
+        panel.appendChild(lblVol);
+        document.body.appendChild(panel);
+    }
+
     function iniciarTemporadaFlotante() {
         const ahora = new Date();
         const mes = ahora.getMonth() + 1; // 1 a 12
         const dia = ahora.getDate();
 
-        let simboloUrl = '';
+        const esDiaDeMuertos = (mes === 10 && dia >= 20) || (mes === 11 && dia <= 2);
+        const esTemporadaNavidena = (mes === 12 && dia >= 10) || (mes === 1 && dia <= 6);
 
-        // 1. Del 20 de Octubre al 2 de Noviembre (Día de Muertos -> Flores de Cempasúchil / Papel picado)
-        if ((mes === 10 && dia >= 20) || (mes === 11 && dia <= 2)) {
-            // Usamos un icono representativo en SVG o imagen limpia de flor de cempasúchil / calaverita estilizada
-            simboloUrl = 'https://cdn-icons-png.flaticon.com/512/3223/3223285.html' || '🍁'; // Usaremos emojis o SVGs ligeros para alto rendimiento
-        }
-        // 2. Del 15 de Diciembre al 6 de Enero (Navidad -> Copos de nieve / Estrellas)
-        else if ((mes === 12 && dia >= 15) || (mes === 1 && dia <= 6)) {
-            simboloUrl = '❄';
-        } else {
+        if (!esDiaDeMuertos && !esTemporadaNavidena) {
             return; // Fuera de temporada, no se muestra nada ni consume recursos.
         }
 
+        if (esTemporadaNavidena) {
+            configurarMusicaNavidad();
+        }
+
+        const iconosMuertos = ['🌼', '🏵️', '🌸', '🍂', '🕯️', '💀', '🇲🇽', '🎃'];
+        const iconosNavidad = ['❄', '❅', '❆', '🎄', '⭐', '✨', '🎁', '🔔', '☃️', '❄️'];
+        const coposPuros = ['❄', '❅', '❆', '❄️'];
+
         // Generar elementos flotantes cayendo suavemente
-        const cantidad = 15;
+        const cantidad = 20;
         for (let i = 0; i < cantidad; i++) {
             let el = document.createElement('div');
             el.className = 'elemento-flotante';
-            
-            if ((mes === 10 || mes === 11)) {
-                // Iconos o emojis de temporada de Día de Muertos (Flores y papel picado)
-                el.innerHTML = ['🌼', '🌸', '🍂'][Math.floor(Math.random() * 3)];
+
+            if (esDiaDeMuertos) {
+                // Iconos o emojis de temporada de Día de Muertos
+                el.innerHTML = iconosMuertos[Math.floor(Math.random() * iconosMuertos.length)];
                 el.style.fontSize = (Math.random() * 14 + 14) + 'px';
             } else {
-                // Copos de nieve navideños
-                el.innerHTML = ['❄', '❅', '❆'][Math.floor(Math.random() * 3)];
-                el.style.fontSize = (Math.random() * 12 + 10) + 'px';
-                el.style.color = '#0dcaf0';
+                // Copos de nieve y motivos navideños de temporada
+                const elegido = iconosNavidad[Math.floor(Math.random() * iconosNavidad.length)];
+                el.innerHTML = elegido;
+                el.style.fontSize = (Math.random() * 13 + 11) + 'px';
+                if (coposPuros.includes(elegido)) {
+                    el.style.color = '#0dcaf0';
+                }
             }
 
             el.style.left = Math.random() * 95 + 'vw';
             el.style.animationDuration = (Math.random() * 6 + 6) + 's'; // Velocidad de caída variable
             el.style.animationDelay = (Math.random() * 5) + 's';
-            
+
             document.body.appendChild(el);
         }
     }
