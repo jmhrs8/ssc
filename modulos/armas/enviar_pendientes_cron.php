@@ -34,6 +34,7 @@ $destinatarios_por_aseguradora = [
         'erikassc88@gmail.com',
         'jesus.perez.castro0503@gmail.com',
         'gersonemm@gmail.com'
+        'abdielvillavicencio19@gmail.com'
     ],
     'AZTECA' => [
         'jose.quiroz@segurosazteca.com.mx',
@@ -41,6 +42,7 @@ $destinatarios_por_aseguradora = [
         'erikassc88@gmail.com',
         'jesus.perez.castro0503@gmail.com',
         'gersonemm@gmail.com'
+        'abdielvillavicencio19@gmail.com'
     ]
 ];
 
