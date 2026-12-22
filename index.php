@@ -40,14 +40,14 @@ $foto_ing_url = file_exists($archivo_foto_ing) ? $archivo_foto_ing . "?v=" . fil
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <style>
         :root { --ssc-dark: #1a1a1a; --ssc-red: #8b0000; }
-        body { margin: 0; padding: 0; min-height: 100vh; font-family: 'Segoe UI', sans-serif; position: relative; display: flex; flex-direction: column; }
+        body { margin: 0; padding: 0; min-height: 100vh; font-family: 'Segoe UI', sans-serif; position: relative; display: flex; flex-direction: column; overflow-x: hidden; }
         body::before {
             content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            z-index: -1; background-image: url('<?php echo $fondo_url; ?>');
+            z-index: -2; background-image: url('<?php echo $fondo_url; ?>');
             background-size: cover; background-position: center; opacity: 0.2;
         }
-        .main-content { flex: 1; }
-        .navbar-custom { background-color: var(--ssc-dark); border-bottom: 3px solid var(--ssc-red); }
+        .main-content { flex: 1; position: relative; z-index: 1; }
+        .navbar-custom { background-color: var(--ssc-dark); border-bottom: 3px solid var(--ssc-red); position: relative; z-index: 2; }
         .card-modulo {
             border: none; border-radius: 12px; background: rgba(255, 255, 255, 0.9);
             backdrop-filter: blur(10px); transition: all 0.3s ease;
@@ -71,13 +71,74 @@ $foto_ing_url = file_exists($archivo_foto_ing) ? $archivo_foto_ing . "?v=" . fil
             font-size: 0.85rem;
             backdrop-filter: blur(10px);
             margin-top: auto;
+            position: relative;
+            z-index: 2;
         }
         .dev-avatar {
             width: 45px; height: 45px; object-fit: cover; border: 2px solid var(--ssc-red); background: #333;
         }
+
+        /* CAPA ESTACIONAL AISLADA (NO BLOQUEA CLICS NI EDICIÓN) */
+        #capa-temporada {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+            contain: strict;
+        }
+        .particula-temporada {
+            position: absolute;
+            top: -40px;
+            user-select: none;
+            will-change: transform;
+            animation: caerEscarcha linear infinite;
+        }
+        body.temporada-pausada .particula-temporada {
+            animation-play-state: paused;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .particula-temporada { animation: none; display: none; }
+        }
+        @keyframes caerEscarcha {
+            0% {
+                transform: translate3d(0, -40px, 0) rotate(0deg);
+                opacity: 0.85;
+            }
+            100% {
+                transform: translate3d(var(--deriva, 24px), 108vh, 0) rotate(320deg);
+                opacity: 0.25;
+            }
+        }
+        #panel-musica-temporada {
+            position: fixed;
+            bottom: 14px;
+            right: 14px;
+            z-index: 1050;
+            background: rgba(26, 26, 26, 0.92);
+            border: 1px solid var(--ssc-red);
+            border-radius: 8px;
+            padding: 6px 10px;
+            color: #fff;
+            font-size: 0.78rem;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        }
     </style>
 </head>
 <body>
+
+<div id="capa-temporada" aria-hidden="true"></div>
+
+<div id="panel-musica-temporada">
+    <button type="button" id="btn-musica-navidad" class="btn btn-sm btn-outline-light py-0 px-2">
+        <i class="bi bi-music-note-beamed me-1"></i>Música
+    </button>
+    <input type="range" id="slider-volumen-navidad" min="0" max="1" step="0.05" value="0.25" title="Volumen" style="width:72px; accent-color:#dc3545;">
+    <span id="lbl-volumen-navidad" class="text-light">25%</span>
+</div>
 
 <header class="main-header">
     <nav class="navbar navbar-custom navbar-dark p-3">
@@ -205,5 +266,99 @@ $foto_ing_url = file_exists($archivo_foto_ing) ? $archivo_foto_ing . "?v=" . fil
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(function iniciarFondoEstacionalLigero() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const ahora = new Date();
+    const mes = ahora.getMonth() + 1;
+    const dia = ahora.getDate();
+
+    let config = null;
+    if ((mes === 12 && dia >= 10) || (mes === 1 && dia <= 6)) {
+        config = {
+            iconos: ['❄️', '❅', '❆', '🎄', '🎅', '✨', '⭐'],
+            tinteEscarcha: ['#0dcaf0', '#e0f7fa', '#ffffff'],
+            musicaNavidad: true
+        };
+    } else if ((mes === 10 && dia >= 20) || (mes === 11 && dia <= 2)) {
+        config = { iconos: ['🌼', '🏵️', '🕯️', '💀', '🍂'], musicaNavidad: false };
+    } else if (mes === 9 && dia >= 12 && dia <= 20) {
+        config = { iconos: ['🇲🇽', '🎇', '🎉', '🦅'], musicaNavidad: false };
+    } else if (mes === 11 && dia >= 18 && dia <= 23) {
+        config = { iconos: ['🇲🇽', '⭐', '🎖️', '🔥'], musicaNavidad: false };
+    } else if (mes === 2 && dia >= 12 && dia <= 16) {
+        config = { iconos: ['❤️', '💖', '✨', '🌹'], musicaNavidad: false };
+    } else if (mes === 3 && dia >= 20 && dia <= 26) {
+        config = { iconos: ['🌸', '🌷', '🦋', '☀️'], musicaNavidad: false };
+    } else if (mes === 5 && dia >= 8 && dia <= 12) {
+        config = { iconos: ['💐', '🌷', '✨', '❤️'], musicaNavidad: false };
+    }
+
+    if (!config) return;
+
+    const capa = document.getElementById('capa-temporada');
+    if (!capa) return;
+
+    const cantidad = window.matchMedia('(max-width: 768px)').matches ? 10 : 18;
+    const frag = document.createDocumentFragment();
+
+    for (let i = 0; i < cantidad; i++) {
+        const el = document.createElement('span');
+        const icono = config.iconos[i % config.iconos.length];
+        el.className = 'particula-temporada';
+        el.textContent = icono;
+        el.style.left = (Math.random() * 96) + 'vw';
+        el.style.fontSize = (Math.random() * 10 + 13) + 'px';
+        el.style.animationDuration = (Math.random() * 8 + 9) + 's';
+        el.style.animationDelay = '-' + (Math.random() * 9) + 's';
+        el.style.setProperty('--deriva', ((Math.random() * 80) - 40) + 'px');
+        if (config.tinteEscarcha && ['❄️', '❅', '❆'].includes(icono)) {
+            el.style.color = config.tinteEscarcha[i % config.tinteEscarcha.length];
+        }
+        frag.appendChild(el);
+    }
+    capa.appendChild(frag);
+
+    document.addEventListener('visibilitychange', () => {
+        document.body.classList.toggle('temporada-pausada', document.hidden);
+    }, { passive: true });
+
+    if (config.musicaNavidad) {
+        const panel = document.getElementById('panel-musica-temporada');
+        const btn = document.getElementById('btn-musica-navidad');
+        const slider = document.getElementById('slider-volumen-navidad');
+        const lbl = document.getElementById('lbl-volumen-navidad');
+        if (!panel || !btn || !slider || !lbl) return;
+
+        const audio = new Audio('uploads/audio/navidad.mp3');
+        audio.loop = true;
+        audio.preload = 'none';
+        audio.volume = parseFloat(slider.value);
+        let activa = false;
+
+        panel.style.display = 'flex';
+        btn.addEventListener('click', () => {
+            if (!activa) {
+                audio.play().then(() => {
+                    activa = true;
+                    btn.className = 'btn btn-sm btn-warning text-dark fw-bold py-0 px-2';
+                    btn.innerHTML = '<i class="bi bi-volume-mute me-1"></i>Silenciar';
+                }).catch(() => {});
+            } else {
+                audio.pause();
+                activa = false;
+                btn.className = 'btn btn-sm btn-outline-light py-0 px-2';
+                btn.innerHTML = '<i class="bi bi-music-note-beamed me-1"></i>Música';
+            }
+        });
+        slider.addEventListener('input', () => {
+            const v = parseFloat(slider.value);
+            audio.volume = v;
+            lbl.textContent = Math.round(v * 100) + '%';
+        }, { passive: true });
+    }
+})();
+</script>
 </body>
 </html>

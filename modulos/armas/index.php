@@ -26,9 +26,9 @@ $search = $_GET['buscar'] ?? '';
 try {
     // Definimos los campos por los que se permitirá realizar la búsqueda global
     $campos_busqueda = [
-        'poliza', 'serie_matricula_1', 'no_expediente', 'no_siniestro', 
-        'marca', 'modelo', 'aseguradora', 'despacho', 'tipo_bien', 
-        'tipo_siniestro', 'tipo_dano', 'status_seguro', 'status_tramite', 
+        'poliza', 'serie_matricula_1', 'no_expediente', 'no_siniestro',
+        'marca', 'modelo', 'aseguradora', 'despacho', 'tipo_bien',
+        'tipo_siniestro', 'tipo_dano', 'status_seguro', 'status_tramite',
         'folio_sdra', 'atendio'
     ];
 
@@ -47,7 +47,7 @@ try {
 
     $query = "SELECT *,
               DATEDIFF(CURDATE(), fecha_acuse) as dias_post_acuse
-              FROM inventario_armas 
+              FROM inventario_armas
               $sql_where
               ORDER BY id ASC";
 
@@ -87,9 +87,60 @@ try {
         .table-container { background: white; padding: 10px; border-radius: 8px; }
 
         .toast-container { z-index: 1060; }
+
+        /* Capa estacional por enfrente (no bloquea clics, escritura ni scroll) */
+        #capa-temporada {
+            position: fixed;
+            inset: 0;
+            z-index: 1040;
+            pointer-events: none;
+            overflow: hidden;
+            contain: strict;
+        }
+        .particula-temporada {
+            position: absolute;
+            top: -40px;
+            user-select: none;
+            will-change: transform;
+            animation: caerEscarcha linear infinite;
+        }
+        body.temporada-pausada .particula-temporada {
+            animation-play-state: paused;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .particula-temporada { animation: none; display: none; }
+        }
+        @keyframes caerEscarcha {
+            0% { transform: translate3d(0, -40px, 0) rotate(0deg); opacity: 0.48; }
+            100% { transform: translate3d(var(--deriva, 20px), 108vh, 0) rotate(320deg); opacity: 0.12; }
+        }
+        #panel-musica-temporada {
+            position: fixed;
+            bottom: 14px;
+            left: 14px;
+            z-index: 1065;
+            background: rgba(26, 26, 26, 0.92);
+            border: 1px solid #0dcaf0;
+            border-radius: 6px;
+            padding: 4px 8px;
+            color: #fff;
+            font-size: 10px;
+            display: none;
+            align-items: center;
+            gap: 6px;
+        }
     </style>
 </head>
 <body>
+
+<div id="capa-temporada" aria-hidden="true"></div>
+<div id="panel-musica-temporada">
+    <button type="button" id="btn-musica-navidad" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size:10px;">
+        <i class="fas fa-music me-1"></i>Música
+    </button>
+    <input type="range" id="slider-volumen-navidad" min="0" max="1" step="0.05" value="0.25" title="Volumen" style="width:60px; accent-color:#0dcaf0;">
+    <span id="lbl-volumen-navidad">25%</span>
+</div>
 
 <div class="toast-container position-fixed bottom-0 end-0 p-3">
     <div id="alertaDias" class="toast shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
@@ -294,10 +345,96 @@ try {
     function ajustarScroll() {
         if(tablaReal && espejo) espejo.style.width = tablaReal.offsetWidth + "px";
     }
-    window.onload = ajustarScroll;
+    window.addEventListener('load', ajustarScroll);
     window.onresize = ajustarScroll;
     wrapperTop.onscroll = function() { tableCont.scrollLeft = wrapperTop.scrollLeft; };
     tableCont.onscroll = function() { wrapperTop.scrollLeft = tableCont.scrollLeft; };
+
+    // Módulo estacional por enfrente y de bajo consumo
+    (function iniciarTemporadaArmas() {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const ahora = new Date();
+        const mes = ahora.getMonth() + 1;
+        const dia = ahora.getDate();
+
+        let config = null;
+        if ((mes === 12 && dia >= 10) || (mes === 1 && dia <= 6)) {
+            config = { iconos: ['❄️', '❅', '❆', '🎄', '🎅', '✨'], tinte: ['#0dcaf0', '#e0f7fa', '#ffffff'], musica: true };
+        } else if ((mes === 10 && dia >= 20) || (mes === 11 && dia <= 2)) {
+            config = { iconos: ['🌼', '🏵️', '🕯️', '💀', '🍂'], musica: false };
+        } else if (mes === 9 && dia >= 12 && dia <= 20) {
+            config = { iconos: ['🇲🇽', '🎇', '🎉', '🦅'], musica: false };
+        } else if (mes === 11 && dia >= 18 && dia <= 23) {
+            config = { iconos: ['🇲🇽', '⭐', '🎖️', '🔥'], musica: false };
+        } else if (mes === 2 && dia >= 12 && dia <= 16) {
+            config = { iconos: ['❤️', '💖', '✨', '🌹'], musica: false };
+        } else if (mes === 3 && dia >= 20 && dia <= 26) {
+            config = { iconos: ['🌸', '🌷', '🦋', '☀️'], musica: false };
+        } else if (mes === 5 && dia >= 8 && dia <= 12) {
+            config = { iconos: ['💐', '🌷', '✨', '❤️'], musica: false };
+        }
+        if (!config) return;
+
+        const capa = document.getElementById('capa-temporada');
+        if (!capa) return;
+
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < 12; i++) {
+            const el = document.createElement('span');
+            const icono = config.iconos[i % config.iconos.length];
+            el.className = 'particula-temporada';
+            el.textContent = icono;
+            el.style.left = (Math.random() * 96) + 'vw';
+            el.style.fontSize = (Math.random() * 8 + 12) + 'px';
+            el.style.animationDuration = (Math.random() * 8 + 10) + 's';
+            el.style.animationDelay = '-' + (Math.random() * 10) + 's';
+            el.style.setProperty('--deriva', ((Math.random() * 70) - 35) + 'px');
+            if (config.tinte && ['❄️', '❅', '❆'].includes(icono)) el.style.color = config.tinte[i % config.tinte.length];
+            frag.appendChild(el);
+        }
+        capa.appendChild(frag);
+
+        document.addEventListener('visibilitychange', () => {
+            document.body.classList.toggle('temporada-pausada', document.hidden);
+        }, { passive: true });
+
+        if (config.musica) {
+            const panel = document.getElementById('panel-musica-temporada');
+            const btn = document.getElementById('btn-musica-navidad');
+            const slider = document.getElementById('slider-volumen-navidad');
+            const lbl = document.getElementById('lbl-volumen-navidad');
+            if (!panel || !btn || !slider || !lbl) return;
+
+            const audio = new Audio('../../uploads/audio/navidad.mp3');
+            audio.loop = true;
+            audio.preload = 'none';
+            audio.volume = parseFloat(slider.value);
+            let activa = false;
+
+            panel.style.display = 'flex';
+            btn.addEventListener('click', () => {
+                if (!activa) {
+                    audio.play().then(() => {
+                        activa = true;
+                        btn.className = 'btn btn-sm btn-warning text-dark fw-bold py-0 px-2';
+                        btn.style.fontSize = '10px';
+                        btn.innerHTML = '<i class="fas fa-volume-mute me-1"></i>Silenciar';
+                    }).catch(() => {});
+                } else {
+                    audio.pause();
+                    activa = false;
+                    btn.className = 'btn btn-sm btn-outline-info py-0 px-2';
+                    btn.style.fontSize = '10px';
+                    btn.innerHTML = '<i class="fas fa-music me-1"></i>Música';
+                }
+            });
+            slider.addEventListener('input', () => {
+                const v = parseFloat(slider.value);
+                audio.volume = v;
+                lbl.textContent = Math.round(v * 100) + '%';
+            }, { passive: true });
+        }
+    })();
 </script>
 </body>
 </html>

@@ -2,9 +2,11 @@
 session_start();
 // Configuración de fondo idéntica a tu index
 $archivo_fondo = "uploads/sistema/fondo_actual.jpg";
-$fondo_url = file_exists($archivo_fondo) ? $archivo_fondo : "";
 
-require_once "config/conexion.php"; // Usamos tu archivo PDO holis
+// MODIFICACIÓN 1: Añadimos filemtime como parámetro para romper la caché del navegador en automático si cambia el archivo
+$fondo_url = file_exists($archivo_fondo) ? $archivo_fondo . "?v=" . filemtime($archivo_fondo) : "";
+
+require_once "config/conexion.php"; // Usamos tu archivo PDO
 $error = "";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
@@ -19,27 +21,46 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     // Verificamos contraseña y cargamos los datos en la sesión
     if ($user && password_verify($password_input, $user['password'])) {
         $_SESSION['user_id'] = $user['id'];
-        $_SESSION['usuario'] = $user['usuario']; 
+        $_SESSION['usuario'] = $user['usuario'];
         $_SESSION['nombre']  = $user['nombre'];
-        
+
         $nivel_limpio = strtoupper(trim($user['nivel']));
-        $_SESSION['nivel'] = $nivel_limpio; // CAPTURISTA o ADMIN_GENERAL
+        $_SESSION['nivel'] = $nivel_limpio; // CAPTURISTA, LECTURA o ADMIN_GENERAL
 
-        // --- INICIO DE LÓGICA DE PERMISOS MEJORADA ---
-        $modulo = strtoupper(trim($user['modulo_acceso'] ?? ''));
+        // --- INICIO DE LÓGICA DE PERMISOS ACTUALIZADA ---
+        // Obtenemos la cadena de módulos (ej. "siniestros,armamento")
+        $modulos_str = strtolower(trim($user['modulo_acceso'] ?? ''));
 
-        // Si es ADMIN_GENERAL, tiene permiso a TODO automáticamente
-        if ($nivel_limpio === 'ADMIN_GENERAL' || $modulo === 'TODOS') {
+        // Guardamos la cadena original para usarla en el menú principal
+        $_SESSION['modulo_acceso'] = $modulos_str;
+
+        // --- CORRECCIÓN CRÍTICA AQUÍ ---
+        // Reseteamos los permisos antiguos a 0
+        $_SESSION['permiso_siniestros'] = 0;
+        $_SESSION['permiso_radios']     = 0;
+        $_SESSION['permiso_personal']   = 0;
+        $_SESSION['permiso_armas']      = 0;
+
+        // Si es ADMIN_GENERAL, tiene permiso a TODO automáticamente (para compatibilidad)
+        if ($nivel_limpio === 'ADMIN_GENERAL') {
             $_SESSION['permiso_siniestros'] = 1;
             $_SESSION['permiso_radios']     = 1;
             $_SESSION['permiso_personal']   = 1;
             $_SESSION['permiso_armas']      = 1;
-        } else {
-            // Si es capturista, solo al módulo específico asignado
-            $_SESSION['permiso_siniestros'] = ($modulo === 'SINIESTROS') ? 1 : 0;
-            $_SESSION['permiso_radios']     = ($modulo === 'RADIOS') ? 1 : 0;
-            $_SESSION['permiso_personal']   = ($modulo === 'PERSONAL') ? 1 : 0;
-            $_SESSION['permiso_armas']      = ($modulo === 'ARMAMENTO') ? 1 : 0;
+        } elseif (!empty($modulos_str)) {
+            // Si el usuario tiene módulos asignados (incluido LECTURA),
+            // y la cadena contiene "siniestros", activamos el permiso antiguo
+            if (strpos($modulos_str, 'siniestros') !== false) {
+                $_SESSION['permiso_siniestros'] = 1;
+            }
+            if (strpos($modulos_str, 'armamento') !== false) {
+                $_SESSION['permiso_armas'] = 1; // Mapeo antiguo
+            }
+            if (strpos($modulos_str, 'personal') !== false) {
+                $_SESSION['permiso_personal'] = 1;
+            }
+            // Nota: 'radios' no estaba en la lista de creación de usuarios original,
+            // pero se mantiene por compatibilidad si existía antes.
         }
         // --- FIN DE MODIFICACIÓN ---
 
@@ -96,7 +117,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <form method="POST">
             <div class="mb-3">
                 <label class="form-label small fw-bold">USUARIO</label>
-                <input type="text" name="usuario" class="form-control text-uppercase" required autofocus>
+                <input type="text" name="usuario" class="form-control" required autofocus>
             </div>
             <div class="mb-4">
                 <label class="form-label small fw-bold">CONTRASEÑA</label>

@@ -33,7 +33,7 @@ $destinatarios_por_aseguradora = [
         'kuriostegui@agroasemex.gob.mx',
         'erikassc88@gmail.com',
         'jesus.perez.castro0503@gmail.com',
-        'gersonemm@gmail.com'
+        'gersonemm@gmail.com',
         'abdielvillavicencio19@gmail.com'
     ],
     'AZTECA' => [
@@ -41,7 +41,7 @@ $destinatarios_por_aseguradora = [
         'nadia.lopez@segurosazteca.com.mx',
         'erikassc88@gmail.com',
         'jesus.perez.castro0503@gmail.com',
-        'gersonemm@gmail.com'
+        'gersonemm@gmail.com',
         'abdielvillavicencio19@gmail.com'
     ]
 ];
@@ -67,7 +67,6 @@ try {
 
         foreach ($pendientes as $num_siniestro) {
             $num_limpio = trim($num_siniestro ?? '');
-            // Omitimos si está vacío, es NULL o contiene solo guiones/espacios vacíos
             if (!empty($num_limpio) && $num_limpio !== '-') {
                 $lista_siniestros .= "<li><b>" . htmlspecialchars($num_limpio) . "</b></li>";
                 $contador_validos++;
@@ -75,7 +74,6 @@ try {
         }
         $lista_siniestros .= "</ol>";
 
-        // Si después de filtrar no quedó ningún siniestro válido con número, saltamos el envío
         if ($contador_validos === 0) {
             continue;
         }
@@ -96,13 +94,20 @@ try {
             $destinatarios_str = implode(',', $correos_oficiales);
         }
 
+        $last_error = null;
+        set_error_handler(function ($errno, $errstr) use (&$last_error) {
+            $last_error = $errstr;
+            return true;
+        });
         $enviado = mail($destinatarios_str, $asunto, $cuerpo_html, $headers);
+        restore_error_handler();
 
         $resultados_envio[] = [
             'aseguradora' => $aseguradora,
             'enviado_a' => $destinatarios_str,
             'total_registros' => $contador_validos,
-            'estatus' => $enviado ? 'ENVIADO CORRECTAMENTE' : 'ERROR EN ENVIO'
+            'estatus' => $enviado ? 'ENVIADO CORRECTAMENTE' : 'ERROR EN ENVIO',
+            'error_php' => $enviado ? null : $last_error
         ];
     }
 

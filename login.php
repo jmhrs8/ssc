@@ -6,6 +6,10 @@ $archivo_fondo = "uploads/sistema/fondo_actual.jpg";
 // MODIFICACIÓN 1: Añadimos filemtime como parámetro para romper la caché del navegador en automático si cambia el archivo
 $fondo_url = file_exists($archivo_fondo) ? $archivo_fondo . "?v=" . filemtime($archivo_fondo) : "";
 
+// Foto del desarrollador para la firma del login (con caché dinámica)
+$archivo_foto_dev = "uploads/sistema/juan_hernandez.jpg";
+$foto_dev_url = file_exists($archivo_foto_dev) ? $archivo_foto_dev . "?v=" . filemtime($archivo_foto_dev) : $archivo_foto_dev;
+
 require_once "config/conexion.php"; // Usamos tu archivo PDO
 $error = "";
 
@@ -103,6 +107,33 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             border-top: 5px solid #8b0000;
             backdrop-filter: blur(5px);
         }
+        .firma-login {
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px solid #e5e5e5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: left;
+            font-size: 0.78rem;
+            color: #555;
+            line-height: 1.35;
+        }
+        .dev-avatar {
+            width: 48px;
+            height: 48px;
+            object-fit: cover;
+            border: 2px solid #8b0000;
+            flex-shrink: 0;
+        }
+        .firma-login a {
+            color: #8b0000;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .firma-login a:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
@@ -125,6 +156,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             </div>
             <button type="submit" class="btn btn-dark w-100 py-2">ENTRAR AL PANEL</button>
         </form>
+
+        <div class="firma-login">
+            <img src="<?php echo htmlspecialchars($foto_dev_url, ENT_QUOTES, 'UTF-8'); ?>" alt="Ing. Juan Manuel" class="rounded-circle dev-avatar me-3 shadow-sm">
+            <div>
+                Diseñado por el <strong>Ing. Juan Manuel Hernández Lugo</strong><br>
+                <a href="mailto:jmhrs8@gmail.com">jmhrs8@gmail.com</a>
+            </div>
+        </div>
     </div>
 </body>
 </html>

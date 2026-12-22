@@ -111,7 +111,7 @@ $foto_ing_url = file_exists($archivo_foto_ing) ? $archivo_foto_ing . "?v=" . fil
 
     <div class="row g-4 justify-content-center">
 
-        <!-- MÓDULO: SINIESTROS -->
+        <!-- MÓDULO: SINIESTROS VEHICULARES -->
         <?php if (moduloActivado('siniestros', $es_admin, $es_todos, $modulos_permitidos)): ?>
         <div class="col-6 col-md-3">
             <a href="modulos/siniestros/index.php" class="card card-modulo">
@@ -131,12 +131,22 @@ $foto_ing_url = file_exists($archivo_foto_ing) ? $archivo_foto_ing . "?v=" . fil
         </div>
         <?php endif; ?>
 
-        <!-- MÓDULO: PERSONAL -->
+        <!-- MÓDULO: PERSONAL (PADRÓN) -->
         <?php if (moduloActivado('personal', $es_admin, $es_todos, $modulos_permitidos)): ?>
         <div class="col-6 col-md-3">
             <a href="modulos/personal/index.php" class="card card-modulo">
                 <div class="icon-circle"><i class="bi bi-person-vcard"></i></div>
                 <span class="title-modulo">Padrón de Personal Asegurado</span>
+            </a>
+        </div>
+        <?php endif; ?>
+
+        <!-- NUEVO MÓDULO: PERSONAL SINIESTRADO -->
+        <?php if (moduloActivado('siniestros_personal', $es_admin, $es_todos, $modulos_permitidos)): ?>
+        <div class="col-6 col-md-3">
+            <a href="modulos/siniestros_personal/index.php" class="card card-modulo">
+                <div class="icon-circle"><i class="bi bi-person-exclamation"></i></div>
+                <span class="title-modulo">Personal Siniestrado</span>
             </a>
         </div>
         <?php endif; ?>
@@ -163,10 +173,10 @@ $foto_ing_url = file_exists($archivo_foto_ing) ? $archivo_foto_ing . "?v=" . fil
             </a>
         </div>
 
-        <!-- CONFIGURACIÓN DE REPORTES AUTOMÁTICOS POR CORREO -->
+        <!-- CONFIGURACIÓN DE REPORTES AUTOMÁTICOS POR CORREO (CON ICONO DE MAIL) -->
         <div class="col-6 col-md-4">
             <a href="modulos/reportes_generales/configurar_correo_reportes.php" class="card card-modulo bg-admin">
-                <div class="icon-circle" style="background: #444;"><i class="bi bi-envelope-gear-fill"></i></div>
+                <div class="icon-circle" style="background: #444;"><i class="bi bi-envelope-at-fill"></i></div>
                 <span class="title-modulo">Reportes por Correo</span>
                 <small class="text-muted">Frecuencia y destinatarios</small>
             </a>
