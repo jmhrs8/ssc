@@ -98,18 +98,26 @@ try {
 <nav class="navbar navbar-ssc navbar-expand-lg mb-2">
     <div class="container-fluid">
         <span class="navbar-brand text-white fw-bold fs-6"><i class="fa-solid fa-shield-halved me-2"></i>SSC | Control de Gestión</span>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
             <span class="badge bg-dark px-2 py-1.5 fs-7"><i class="fa-solid fa-user me-1 text-warning"></i><?php echo htmlspecialchars($usuario_activo); ?> (<?php echo htmlspecialchars($rol_activo); ?>)</span>
 
             <!-- SOLO VISIBLE SI ES ADMIN -->
             <?php if ($rol_activo === 'ADMIN'): ?>
                 <button class="btn btn-outline-light btn-sm px-2 py-0.5" style="font-size:0.8rem;" onclick="abrirModalImportar()"><i class="fa-solid fa-file-excel me-1"></i>Importar</button>
+                <button class="btn btn-outline-warning btn-sm px-2 py-0.5" style="font-size:0.8rem;" onclick="abrirModalImportarZip()" title="Restaurar Excel/CSV + PDFs desde ZIP"><i class="fa-solid fa-file-zipper me-1"></i>Restaurar ZIP</button>
             <?php endif; ?>
 
             <!-- EXPORTAR RESPALDO EXCEL -->
             <a href="exportar_excel.php" class="btn btn-success btn-sm text-white fw-bold px-2 py-0.5" style="font-size:0.8rem; background-color: #1e7e34; border-color: #1e7e34;" title="Descargar Respaldo en Excel">
                 <i class="fa-solid fa-file-export me-1"></i>Exportar Respaldo
             </a>
+
+            <!-- RESPALDO COMPLETO (DETALLE + CONCLUSIÓN + PDFs EN ZIP) -->
+            <?php if ($rol_activo === 'ADMIN'): ?>
+                <a href="exportar_respaldo_zip.php" class="btn btn-info btn-sm text-dark fw-bold px-2 py-0.5" style="font-size:0.8rem;" title="Descargar CSV detallado + Oficios PDF en ZIP">
+                    <i class="fa-solid fa-file-archive me-1"></i>Respaldo ZIP
+                </a>
+            <?php endif; ?>
 
             <!-- BOTÓN DE AGENDA GERENCIAL -->
             <button class="btn btn-outline-light btn-sm px-2 py-0.5" style="font-size:0.8rem;" onclick="window.open('gestion_agenda.php', '_blank')"><i class="fa-solid fa-calendar-days me-1"></i>Agenda</button>
@@ -242,7 +250,7 @@ try {
                     <label class="form-label fw-bold mb-0">Servidor Público Asignado:</label>
                     <select id="id_usuario_asignado" name="id_usuario_asignado" class="form-select form-select-sm" required>
                         <option value="">-- Seleccionar --</option>
-                        <?php foreach($usuarios as$u): ?>
+                        <?php foreach($usuarios as $u): ?>
                             <option value="<?php echo $u['id_usuario']; ?>"><?php echo htmlspecialchars($u['nombre_completo']); ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -273,7 +281,7 @@ try {
                     <label class="form-label fw-bold mb-0 text-dark"><i class="fa-solid fa-building-flag me-1 text-danger"></i>Área / Turnado por:</label>
                     <select id="id_turnado_por" name="id_turnado_por" class="form-select form-select-sm fw-bold" required>
                         <option value="">-- Seleccionar --</option>
-                        <?php foreach($cat_areas as$area): ?>
+                        <?php foreach($cat_areas as $area): ?>
                             <option value="<?php echo $area['id_area']; ?>"><?php echo htmlspecialchars($area['nombre_area']); ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -323,7 +331,7 @@ try {
 
                 <label class="form-label fw-bold">Rol:</label>
                 <select name="rol" id="edit_rol" class="form-select mb-2" required>
-                    <?php foreach($cat_roles as$rol_item): ?>
+                    <?php foreach($cat_roles as $rol_item): ?>
                         <option value="<?php echo htmlspecialchars($rol_item); ?>"><?php echo htmlspecialchars($rol_item); ?></option>
                     <?php endforeach; ?>
                 </select>
@@ -432,14 +440,14 @@ try {
 
     function iniciarTemporadaFlotante() {
         const ahora = new Date();
-        const mes = ahora.getMonth() + 1; // 1 a 12
+        const mes = ahora.getMonth() + 1;
         const dia = ahora.getDate();
 
         const esDiaDeMuertos = (mes === 10 && dia >= 20) || (mes === 11 && dia <= 2);
         const esTemporadaNavidena = (mes === 12 && dia >= 10) || (mes === 1 && dia <= 6);
 
         if (!esDiaDeMuertos && !esTemporadaNavidena) {
-            return; // Fuera de temporada, no se muestra nada ni consume recursos.
+            return;
         }
 
         if (esTemporadaNavidena) {
@@ -450,18 +458,15 @@ try {
         const iconosNavidad = ['❄', '❅', '❆', '🎄', '⭐', '✨', '🎁', '🔔', '☃️', '❄️'];
         const coposPuros = ['❄', '❅', '❆', '❄️'];
 
-        // Generar elementos flotantes cayendo suavemente
         const cantidad = 20;
         for (let i = 0; i < cantidad; i++) {
             let el = document.createElement('div');
             el.className = 'elemento-flotante';
 
             if (esDiaDeMuertos) {
-                // Iconos o emojis de temporada de Día de Muertos
                 el.innerHTML = iconosMuertos[Math.floor(Math.random() * iconosMuertos.length)];
                 el.style.fontSize = (Math.random() * 14 + 14) + 'px';
             } else {
-                // Copos de nieve y motivos navideños de temporada
                 const elegido = iconosNavidad[Math.floor(Math.random() * iconosNavidad.length)];
                 el.innerHTML = elegido;
                 el.style.fontSize = (Math.random() * 13 + 11) + 'px';
@@ -471,7 +476,7 @@ try {
             }
 
             el.style.left = Math.random() * 95 + 'vw';
-            el.style.animationDuration = (Math.random() * 6 + 6) + 's'; // Velocidad de caída variable
+            el.style.animationDuration = (Math.random() * 6 + 6) + 's';
             el.style.animationDelay = (Math.random() * 5) + 's';
 
             document.body.appendChild(el);
@@ -493,12 +498,10 @@ try {
                 let botonEditar = '';
                 let botonEliminar = '';
 
-                // PERMISO DE EDICIÓN: PERMITIR A ADMIN, A SUPERVISORES (O NUEVOS ROLES), O SI EL OFICIO FUE ASIGNADO A ESE USUARIO
                 if (ROL_ACTIVO === 'ADMIN' || ROL_ACTIVO === 'SUPERVISOR' || ROL_ACTIVO !== 'CAPTURISTA' || ID_USUARIO_SESION === parseInt(r.id_usuario_asignado)) {
                     botonEditar = `<button class="btn btn-sm btn-warning py-0 px-1 ms-1" onclick="abrirEditarFolio(${r.id_registro})" title="Editar Oficio"><i class="fa-solid fa-marker"></i></button>`;
                 }
 
-                // PERMISO DE ELIMINACIÓN: SOLO PARA ADMIN
                 if (ROL_ACTIVO === 'ADMIN') {
                     botonEliminar = `<button class="btn btn-sm btn-danger py-0 px-1 ms-1" onclick="eliminarFolio(${r.id_registro})" title="Eliminar Oficio"><i class="fa-solid fa-trash-can"></i></button>`;
                 }
@@ -553,7 +556,6 @@ try {
             document.getElementById('tbody_registros').innerHTML = html;
             document.getElementById('lbl_total').innerText = 'Total: ' + data.length;
 
-            // EVALUAR PARÁMETROS URL SI SE ACCEDE DESDE EL REPORTE DE FOLIOS
             evaluarRedireccionAtencion();
         });
     }
@@ -845,6 +847,52 @@ try {
             }
         };
         inputImportar.click();
+    }
+
+    function abrirModalImportarZip() {
+        if (ROL_ACTIVO !== 'ADMIN') return;
+        let inputZip = document.createElement('input');
+        inputZip.type = 'file';
+        inputZip.accept = '.zip';
+
+        inputZip.onchange = e => {
+            let archivo = e.target.files[0];
+            if (!archivo) return;
+
+            if (!archivo.name.toLowerCase().endsWith('.zip')) {
+                alert('Por favor, selecciona un archivo .ZIP generado por "Respaldo ZIP".');
+                return;
+            }
+
+            if (confirm(`¿Restaurar el paquete "${archivo.name}" (CSV detallado + PDFs en uploads/oficios/)?\nNo borrará registros actuales; solo agregará faltantes o actualizará vacíos.`)) {
+                let formData = new FormData();
+                formData.append('archivo_zip', archivo);
+
+                fetch('importar_respaldo_zip.php', { method: 'POST', body: formData })
+                .then(res => {
+                    if (!res.ok) throw new Error('Respuesta HTTP no válida del servidor.');
+                    return res.json();
+                })
+                .then(data => {
+                    if (data.status === 'success') {
+                        alert(
+                            `${data.message}\n\n` +
+                            `✓ Insertados: ${data.insertados || 0}\n` +
+                            `✓ Actualizados: ${data.actualizados || 0}\n` +
+                            `✓ PDFs restaurados: ${data.pdfs_restaurados || 0}`
+                        );
+                        cargarRegistros();
+                    } else {
+                        alert('Error al restaurar ZIP:\n' + data.message);
+                    }
+                })
+                .catch(err => {
+                    alert('Error de comunicación al restaurar el ZIP.');
+                    console.error(err);
+                });
+            }
+        };
+        inputZip.click();
     }
 
     function vaciarBaseDatos() {
